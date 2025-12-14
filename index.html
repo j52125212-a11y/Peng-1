@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜猜我是誰 - 團體互動遊戲 (HTML/JS)</title>
+    
+    <!-- 引入 Tailwind CSS (樣式) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* 字體設定 */
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: #f3f4f6;
+        }
+        /* 自定義動畫 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container"></div>
+    <!-- video-player-root 將用於放置 YouTube Player Wrapper -->
+    <div id="video-player-root"></div>
+
+    <script>
+        // --- YouTube IFrame Player API 載入程式碼 ---
+        // 1. 確保 onYouTubeIframeAPIReady 函數在全局範圍內可用
+        // 2. 這段程式碼會非同步載入 YouTube IFrame Player API
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        // --- 遊戲資料設定 ---
+        const gameData = [
+            { id: 1, name: "金城武", photos: [ { url: "https://megapx-assets.dcard.tw/images/2e1a59a8-5f95-447e-8e6d-c0d30c5f7d8e/640.jpeg", label: "題目：過去照片 (1)" }, { url: "https://www.juksy.com/api/image/webp?source=https://assets.juksy.com/files/articles/129473/672edcde9b8df.jpg", label: "提示 1：過去照片 (2)" }, { url: "https://cdn-cw1.cw.com.tw/images/article/C1418099648229.jpg", label: "提示 2：現在照片" } ] },
+            { id: 2, name: "楊林", photos: [ { url: "https://g.udn.com.tw/upfiles/B_OR/OrientExpress/PSN_PHOTO/802/f_28828802_1.jpg", label: "題目：過去照片 (1)" }, { url: "https://i.ytimg.com/vi/sp4ff1RMxJA/sddefault.jpg", label: "提示 1：過去照片 (2)" }, { url: "https://d1vvo51t6lqxtd.cloudfront.net/rss/20200722/b4117159910940122dc5d0dbd39e6a99.jpg", label: "提示 2：現在照片" } ] },
+            { id: 3, name: "張晨光", photos: [ { url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdfy7AdtcrAA7VYMNyTeLJFQT4V3vabEiKmw&s", label: "題目：過去照片 (1)" }, { url: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRmPNNy-lQxApfdcCRkk6rl9AmFOpDVmI5Xg&s", label: "提示 1：過去照片 (2)" }, { url: "https://v3-statics.mirrormedia.mg/images/20210329172012-0810db9e002a85e394b35e857741c471-w1600.webP", label: "提示 2：現在照片" } ] },
+            { id: 4, name: "陳美鳳", photos: [ { url: "https://images.chinatimes.com/newsphoto/2024-09-25/656/20240925005111.jpg", label: "題目：過去照片 (1)" }, { url: "https://static.ctwant.com/images/content/15/55515/ab92bd2af7d9b1426d06a79f685dc226.jpg", label: "提示 1：過去照片 (2)" }, { url: "https://images.chinatimes.com/newsphoto/2023-08-24/1024/20230824002059.jpg", "label": "提示 2：現在照片" } ] },
+            { id: 5, name: "張惠妹", photos: [ { url: "https://resize-image.vocus.cc/resize?compression=6&norotation=true&url=https%3A%2F%2Fimages.vocus.cc%2Fec998dd5-ad49-4ee8-899f-ffc5e67ab43b.png&width=740&sign=uu-Vso-piL8EjQ5QjovHi6OkkfjZV6cgCs3HOKxIk", label: "題目：過去照片 (1)" }, { url: "https://p3-pc-sign.douyinpic.com/tos-cn-i-0813/oAZAAa9DAEB5i6iEATQzCQ9iPaEIAviIUjWpA~tplv-dy-aweme-images:q75.webp?biz_tag=aweme_images&from=327834062&lk3s=138a59ce&s=PackSourceEnum_SEARCH&sc=image&se=false&x-expires=1768071600&x-signature=9B6PFgpPjQbN%2BKrviesIDkMJSA%3D", label: "提示 1：過去照片 (2)" }, { url: "https://iam.marieclaire.com.tw/s1200c675h100b0webp100/assets/mc/202511/690B0F4697A281762332486.jpeg", label: "提示 2：現在照片" } ] },
+            { id: 6, name: "葉全真", photos: [ { url: "https://p3-pc-sign.douyinpic.com/tos-cn-i-0813/ooixKNAfAfmAfeJDBBefyeuAE6BxAEauuZfE7Af~tplv-dy-aweme-images:q75.webp?biz_tag=aweme_images&from=327834062&lk3s=138a59ce&s=PackSourceEnum_SEARCH&sc=image&se=false&x-expires=1768136400&x-signature=fXoIE%2FYogcwofFhal5049mUqxPk%3D", label: "題目：過去照片 (1)" }, { url: "https://www.popdaily.com.tw/shaper/wp-content/uploads/2023/12/9tjakf2sqakg8owsggc408k08s6d9d6.jpeg?resize-w=1700&resize-h=968&format=webp", label: "提示 1：過去照片 (2)" }, { url: "https://media.nownews.com/nn_media/thumbnail/2025/09/1758695358375-a8cf895c314d44a99233f7057d7ea7a5-800x451.webp?unShow=false", label: "提示 2：現在照片" } ] },
+            { id: 7, name: "譚艾珍", photos: [ { url: "https://static.ctwant.com/images/content/43/56643/e515c751d9790b3b7f8070971c97e9f6.jpg", label: "題目：過去照片 (1)" }, { url: "https://img.ltn.com.tw/Upload/ent/page/800/2015/05/11/phpKLAEbA.jpg", label: "提示 1：過去照片 (2)" }, { url: "https://static.tvbs.com.tw/health2.0/images/uploads/2024/12/20241217160929-tsEPrNk0.jpg", label: "提示 2：現在照片" } ] },
+            { id: 8, name: "顧寶明", photos: [ { url: "https://i1.kknews.cc/rQblo5VmXal2DJDT3aHyEcNefDl4c1M8HA/0.jpg", label: "題目：過去照片 (1)" }, { url: "https://pgw.udn.com.tw/gw/photo.php?u=https://uc.udn.com/photo/2023/03/15/0/20639238.png&x=0&y=0&sw=0&sh=0&exp=3600", label: "提示 1：過去照片 (2)" }, { url: "https://v3-statics.mirrormedia.mg/images/20230313175709-54f48cc7527b03277e4ca036d3265f8a-w1600.jpg", label: "提示 2：現在照片" } ] },
+            { id: 9, name: "賀一航", photos: [ { url: "https://pgw.udn.com.tw/gw/photo.php?u=https://uc.udn.com/photo/2021/04/12/0/11832047.jpg&x=0&y=0&sw=0&sh=0&sl=W&fw=1050&exp=3600", label: "題目：過去照片 (1) [年輕時期]" }, { url: "https://attach.setn.com/newsimages/2015/07/29/308224.jpg", label: "提示 1：過去照片 (2) [中期]" }, { url: "https://attach.setn.com/newsimages/2019/06/04/1956258-PH.jpg", label: "提示 2：現在照片 [近期]" } ] }
+        ];
+        
+        // 使用者提供的 YouTube 影片 ID
+        // 原始 ID "U3n31M81RpE" 報告了錯誤 153，替換後的 ID "NnfH3D1pXWw" 報告了錯誤 150。
+        // 這次替換為一個已知可以穩定嵌入的通用背景音樂 ID。
+        const YOUTUBE_VIDEO_ID = "h0k784gU7wE"; 
+
+        // 遊戲狀態 (State)
+        let state = {
+            currentRound: 0,
+            step: 0, // 0, 1, 2 for clues, 3 for reveal
+            gameStatus: 'start', // 'start', 'playing', 'finished'
+            isFullscreen: false,
+            isPlayerMinimized: true,
+        };
+
+        // DOM 元素參考
+        const gameContainer = document.getElementById('game-container');
+        const videoPlayerRoot = document.getElementById('video-player-root');
+
+        // YouTube Player 實例
+        let player = null; 
+
+        // 3. YouTube IFrame API 就緒時呼叫此函數
+        function onYouTubeIframeAPIReady() {
+            console.log("YouTube API Ready.");
+            // 播放器在使用者點擊 '啟動遊戲' 時才會被初始化
+        }
+        // 確保函數在全局範圍內可用
+        window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+
+        // --- 圖示函數 (使用 SVG) ---
+        const Icon = (d, size = 24, className = "") => `
+            <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${className}">
+                ${d}
+            </svg>
+        `;
+        const Icons = {
+            HelpCircle: Icon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'),
+            ImageIcon: Icon('<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>'),
+            CheckCircle: Icon('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'),
+            ArrowRight: Icon('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'),
+            RotateCcw: Icon('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"/><path d="M3 3v9h9"/>'),
+            Eye: Icon('<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'),
+            Play: Icon('<polygon points="5 3 19 12 5 21 5 3"/>'),
+            Star: Icon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
+            Maximize: Icon('<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>'),
+            Minimize: Icon('<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>'),
+            Music: Icon('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+            VolumeX: Icon('<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-4 4M18 9l4 4"/>') // 靜音圖示
+        };
+
+        // --- 全螢幕功能 ---
+        const toggleFullScreen = () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                });
+                state.isFullscreen = true;
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+                state.isFullscreen = false;
+            }
+            updateView();
+        };
+
+        document.addEventListener('fullscreenchange', () => {
+            state.isFullscreen = !!document.fullscreenElement;
+            updateView();
+        });
+
+        // --- YouTube Player 控制函數 ---
+        const onPlayerReady = (event) => {
+            // Player 準備好後，強制靜音並播放
+            event.target.playVideo();
+            event.target.mute(); 
+        };
+
+        const onPlayerError = (event) => {
+            // 報告錯誤，但由於我們已換成已知可嵌入的影片，這個錯誤應不再出現
+            console.error("YouTube Player Error:", event.data);
+        };
+
+        const initAndPlayPlayer = () => {
+            if (!window.YT || !window.YT.Player) {
+                console.error("YouTube Player API not fully loaded yet.");
+                // 重新嘗試載入 UI 結構，可能 API 稍後會載入
+                renderVideoPlayer(); 
+                return;
+            }
+
+            // 如果播放器已存在，確保它正在播放 (防止在遊戲開始前被暫停)
+            if (player) {
+                // 嘗試取消靜音 1ms，再馬上靜音，以確保在某些瀏覽器中能維持播放狀態
+                try {
+                    player.unMute();
+                    player.mute();
+                } catch(e) { /* silent fail */ }
+                player.playVideo();
+                return;
+            }
+            
+            // 首次運行：渲染 UI 結構並初始化播放器
+            renderVideoPlayer(true); // 渲染結構
+            
+            player = new YT.Player('youtube-player-placeholder', {
+                videoId: YOUTUBE_VIDEO_ID,
+                playerVars: {
+                    'autoplay': 1,      // 允許自動播放 (靜音狀態)
+                    'controls': 1,      // 顯示播放器控制項
+                    'loop': 1,          // 循環播放
+                    'playlist': YOUTUBE_VIDEO_ID, // 循環播放所需
+                    'modestbranding': 1,
+                    'rel': 0,
+                    'playsinline': 1,
+                    // 不使用 URL mute=1 參數，改用 API 靜音
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onError': onPlayerError
+                }
+            });
+        };
+
+
+        // --- 遊戲邏輯與事件處理 ---
+
+        const handleStartGame = () => {
+            state.gameStatus = 'playing';
+            
+            // 1. 初始化並啟動播放器 (會自動靜音播放)
+            initAndPlayPlayer();
+
+            // 2. 展開播放器 briefly for user awareness
+            state.isPlayerMinimized = false; 
+            updateView(); 
+
+            // 3. 1.5秒後自動收回
+            setTimeout(() => {
+                state.isPlayerMinimized = true; 
+                updateView(); 
+            }, 1500);
+
+            updateView();
+        };
+
+        const handleNextStep = () => {
+            if (state.step < 2) {
+                state.step++;
+                updateView();
+            }
+        };
+
+        const handleReveal = () => {
+            state.step = 3;
+            updateView();
+        };
+
+        const handleNextRound = () => {
+            if (state.currentRound < gameData.length - 1) {
+                state.currentRound++;
+                state.step = 0;
+            } else {
+                state.gameStatus = 'finished';
+            }
+            updateView();
+        };
+
+        const handleRestart = () => {
+            state.currentRound = 0;
+            state.step = 0;
+            state.gameStatus = 'playing';
+            // 確保播放器繼續播放
+            if (player) player.playVideo();
+            updateView();
+        };
+
+        const handleTogglePlayer = () => {
+            state.isPlayerMinimized = !state.isPlayerMinimized;
+            updateView(); 
+        };
+
+        // --- 渲染函數 ---
+
+        const renderTopRightControls = (isDarkBg) => `
+            <div class="absolute top-4 right-4 flex gap-2 z-50">
+                <button 
+                    onclick="toggleFullScreen()"
+                    class="p-2 rounded-full transition shadow-md backdrop-blur-sm ${isDarkBg ? 'bg-white/20 text-white hover:bg-white/40' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}"
+                    title="${state.isFullscreen ? "退出全螢幕" : "全螢幕模式"}"
+                >
+                    ${state.isFullscreen ? Icons.Minimize : Icons.Maximize}
+                </button>
+            </div>
+        `;
+
+        const renderControls = () => {
+            const baseClasses = "w-full flex items-center justify-center gap-2 font-bold py-4 px-6 rounded-xl shadow-md transition transform hover:scale-[1.01] active:scale-[0.99]";
+
+            if (state.step < 2) {
+                return `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                        <button
+                            onclick="handleNextStep()"
+                            class="${baseClasses} bg-indigo-500 hover:bg-indigo-600 text-white border-b-4 border-indigo-700 hover:border-indigo-600 text-lg"
+                        >
+                            ${Icons.Eye}
+                            ${state.step === 0 ? "下一張提示照片" : "最後一張提示照片"}
+                        </button>
+                        
+                        <button
+                            onclick="handleReveal()"
+                            class="${baseClasses} bg-red-400 hover:bg-red-500 text-white border-b-4 border-red-600 hover:border-red-500 text-lg"
+                        >
+                            ${Icons.HelpCircle}
+                            直接公佈答案
+                        </button>
+                    </div>
+                `;
+            }
+            
+            if (state.step === 2) {
+                return `
+                    <div class="mt-6">
+                        <div class="text-center text-gray-500 font-bold mb-4 p-2 bg-yellow-50 rounded-lg border border-yellow-200 animate-pulse">
+                            這是最後的提示！準備好了嗎？
+                        </div>
+                        <button
+                            onclick="handleReveal()"
+                            class="${baseClasses} bg-gradient-to-r from-red-600 to-pink-600 text-white text-xl border-b-4 border-red-800 shadow-xl"
+                        >
+                            ${Icons.Star}
+                            公佈答案！
+                        </button>
+                    </div>
+                `;
+            }
+
+            // Answer Revealed (step === 3)
+            return `
+                <div class="text-center animate-fade-in-up mt-6">
+                    <h2 class="text-3xl font-extrabold text-green-700 mb-4 p-2 bg-green-50 rounded-lg border border-green-200">
+                        答案是：${gameData[state.currentRound].name}
+                    </h2>
+                    
+                    <button
+                        onclick="handleNextRound()"
+                        class="${baseClasses} bg-green-500 hover:bg-green-600 text-white text-xl border-b-4 border-green-700 shadow-lg mt-4"
+                    >
+                        ${state.currentRound < gameData.length - 1 ? "下一題挑戰" : "遊戲結束"} ${Icons.ArrowRight}
+                    </button>
+                </div>
+            `;
+        };
+
+        const renderPlayingScreen = () => {
+            const celebrity = gameData[state.currentRound];
+            const currentPhoto = celebrity.photos[Math.min(state.step, 2)];
+            
+            // 調整底部 padding 以避免被影片播放器遮擋
+            const contentPaddingBottom = state.isPlayerMinimized ? 'pb-20 sm:pb-24' : 'pb-72 sm:pb-80'; 
+
+            gameContainer.innerHTML = `
+                <div class="min-h-screen bg-gray-100 flex flex-col items-center py-8 px-4 font-sans relative ${contentPaddingBottom}">
+                    ${renderTopRightControls(false)}
+
+                    <div class="w-full max-w-lg mb-6 flex justify-between items-center text-gray-500 font-medium mt-4">
+                        <span>第 ${state.currentRound + 1} 題 / 共 ${gameData.length} 題</span>
+                        <button 
+                            onclick="state.gameStatus = 'start'; updateView();"
+                            class="text-sm hover:text-indigo-600 font-semibold"
+                        >
+                            結束遊戲
+                        </button>
+                    </div>
+
+                    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100 animate-fade-in-up">
+                        
+                        <!-- 圖片展示區 -->
+                        <div class="relative bg-gray-900 h-96 w-full flex items-center justify-center">
+                            <img 
+                                src="${currentPhoto.url}" 
+                                alt="Celebrity Photo" 
+                                class="w-full h-full object-contain transition-opacity duration-500"
+                                onerror="this.onerror=null; this.src='https://placehold.co/600x400/333333/FFFFFF?text=圖片載入失敗'; this.className='w-full h-full object-cover p-10';"
+                            >
+                            
+                            <div class="absolute top-4 left-4 bg-indigo-500/80 text-white px-3 py-1 rounded-full text-sm font-bold backdrop-blur-sm flex items-center gap-2 shadow-lg">
+                                ${Icons.ImageIcon}
+                                ${currentPhoto.label}
+                            </div>
+
+                            ${state.step === 3 ? `
+                                <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                    <div class="bg-white text-gray-900 text-4xl font-extrabold px-8 py-4 rounded-xl shadow-2xl border-4 border-green-500 transform scale-105 animate-fade-in-up">
+                                        ${celebrity.name}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="p-6">
+                            <!-- 進度條 -->
+                            <div class="flex justify-center gap-2 mb-6">
+                                ${[0, 1, 2].map(s => `
+                                    <div 
+                                        class="h-2 rounded-full transition-all duration-300 ${
+                                            s <= Math.min(state.step, 2) ? 'w-10 bg-indigo-500 shadow-md' : 'w-3 bg-gray-300'
+                                        }"
+                                    ></div>
+                                `).join('')}
+                                <div title="答案揭曉" class="h-2 rounded-full transition-all duration-300 ${
+                                    state.step === 3 ? 'w-10 bg-green-500 shadow-md' : 'w-3 bg-gray-300'
+                                }"></div>
+                            </div>
+
+                            ${renderControls()}
+                        </div>
+                    </div>
+                    
+                    ${state.step < 3 ? `
+                        <div class="mt-8 text-gray-400 text-sm max-w-md text-center p-3 bg-white rounded-lg shadow-inner">
+                            請團隊成員依序查看提示照片，並在適當時機公佈答案。
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            renderVideoPlayer(); // 確保播放器也同時更新
+        };
+
+        const renderStartScreen = () => {
+            gameContainer.innerHTML = `
+                <div class="min-h-screen bg-gradient-to-br from-indigo-700 to-purple-800 flex items-center justify-center p-4 relative overflow-hidden">
+                    ${renderTopRightControls(true)}
+                    <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center z-10 animate-fade-in-up">
+                        ${Icons.Music.replace('fill="none"', 'fill="currentColor"').replace('stroke="currentColor"', 'stroke="#6366f1"').replace('class=""', 'class="w-20 h-20 text-indigo-500 mx-auto mb-6 fill-indigo-100"')}
+                        <h1 class="text-4xl font-extrabold text-gray-900 mb-4">猜猜我是誰？</h1>
+                        <p class="text-gray-600 mb-8 text-lg">
+                            挑戰你的記憶！看照片猜猜這些大明星是誰。
+                        </p>
+                        <button 
+                            onclick="handleStartGame()"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xl font-bold py-4 px-6 rounded-xl transition transform hover:scale-105 shadow-lg border-b-4 border-indigo-900 flex items-center justify-center gap-2"
+                        >
+                            ${Icons.Play} 啟動遊戲與音樂
+                        </button>
+                        <p class="text-sm text-red-500 font-semibold mt-4 p-2 bg-red-100 rounded-lg">
+                            音樂將以「靜音」自動播放，請展開播放器手動調整音量，以確保背景播放穩定性。
+                        </p>
+                    </div>
+                </div>
+            `;
+            // 遊戲開始畫面不顯示播放器
+            if (player) {
+                player.stopVideo();
+                player.destroy();
+                player = null;
+            }
+            videoPlayerRoot.innerHTML = '';
+        };
+
+        const renderFinishedScreen = () => {
+            gameContainer.innerHTML = `
+                <div class="min-h-screen bg-gradient-to-br from-indigo-700 to-purple-800 flex items-center justify-center p-4 relative">
+                    ${renderTopRightControls(true)}
+                    <div class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center animate-fade-in-up">
+                        ${Icons.CheckCircle.replace('fill="none"', 'fill="currentColor"').replace('stroke="currentColor"', 'stroke="#22c55e"').replace('class=""', 'class="w-20 h-20 text-green-500 mx-auto mb-6 fill-green-100"')}
+                        <h1 class="text-3xl font-extrabold text-gray-900 mb-4">恭喜！挑戰完成！</h1>
+                        <p class="text-gray-600 mb-8">你已經完成了所有 ${gameData.length} 道題目。</p>
+                        <button 
+                            onclick="handleRestart()"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xl font-bold py-3 px-6 rounded-xl transition shadow-lg border-b-4 border-indigo-900 flex items-center justify-center gap-2"
+                        >
+                            ${Icons.RotateCcw} 再挑戰一次
+                        </button>
+                    </div>
+                </div>
+            `;
+            // 遊戲結束時保持播放器狀態
+            renderVideoPlayer();
+        };
+
+        const renderVideoPlayer = (isInitialCreation = false) => {
+            const isMinimized = state.isPlayerMinimized;
+            
+            // 只有在遊戲開始後才處理播放器
+            if (state.gameStatus === 'start') {
+                return;
+            }
+
+            const playerClasses = isMinimized 
+                ? 'w-16 h-16 sm:w-80 sm:h-16' 
+                : 'w-full max-w-lg h-64';
+
+            // 1. 如果是第一次建立，必須注入帶有 ID 的結構，供 YT.Player 呼叫
+            if (isInitialCreation || !document.getElementById('youtube-player-wrapper')) {
+                videoPlayerRoot.innerHTML = `
+                    <div id="youtube-player-wrapper" 
+                        class="fixed bottom-0 right-0 z-50 transition-all duration-500 shadow-2xl rounded-tl-2xl overflow-hidden bg-gray-900 border-t-4 border-indigo-500 m-0 ${playerClasses}">
+                        
+                        <!-- 這是 YouTube API 放置 iframe 的位置 -->
+                        <div id="youtube-player-placeholder" class="absolute top-0 left-0 w-full h-full transition-opacity duration-300 ${isMinimized ? 'opacity-0' : 'opacity-100'}">
+                            <!-- 播放器元件將會在此處被 API 注入 -->
+                            ${!window.YT ? '<div class="flex items-center justify-center h-full text-white/50 text-sm">載入音樂播放器中...</div>' : ''}
+                        </div>
+                        
+                        <!-- 最小化/展開 控制按鈕 -->
+                        <button
+                            onclick="handleTogglePlayer()"
+                            class="absolute ${isMinimized ? 'left-0 top-0 h-full w-full' : 'bottom-0 left-0 w-full h-10'} 
+                                        bg-indigo-700/90 hover:bg-indigo-600/90 text-white font-bold px-4 
+                                        transition-colors backdrop-blur-sm flex items-center justify-center gap-2 z-1000"
+                            title="${isMinimized ? "展開影片畫面以調整音量" : "收回影片畫面"}"
+                        >
+                            ${isMinimized ? Icons.VolumeX.replace('fill="none"', 'fill="currentColor"') : Icons.Minimize}
+                            <span class="${isMinimized ? 'hidden sm:inline' : 'block'} text-sm">
+                                ${isMinimized ? "背景音樂播放中 (靜音中，點擊展開調整)" : "收回影片畫面"}
+                            </span>
+                        </button>
+                    </div>
+                `;
+            } 
+            
+            // 2. 如果播放器結構已存在，只更新 class 即可
+            else {
+                const wrapper = document.getElementById('youtube-player-wrapper');
+                const placeholder = document.getElementById('youtube-player-placeholder');
+                
+                if (wrapper) {
+                    // 更新外部尺寸
+                    wrapper.className = `fixed bottom-0 right-0 z-50 transition-all duration-500 shadow-2xl rounded-tl-2xl overflow-hidden bg-gray-900 border-t-4 border-indigo-500 m-0 ${playerClasses}`;
+                }
+                if (placeholder) {
+                    // 更新內部可見性
+                    placeholder.className = `absolute top-0 left-0 w-full h-full transition-opacity duration-300 ${isMinimized ? 'opacity-0' : 'opacity-100'}`;
+                }
+
+                // 由於按鈕在 wrapper 內部，我們需要單獨更新按鈕的內容 (因為 class 已經在前面設定了)
+                const button = wrapper.querySelector('button');
+                if (button) {
+                     button.innerHTML = `
+                            ${isMinimized ? Icons.VolumeX.replace('fill="none"', 'fill="currentColor"') : Icons.Minimize}
+                            <span class="${isMinimized ? 'hidden sm:inline' : 'block'} text-sm">
+                                ${isMinimized ? "背景音樂播放中 (靜音中，點擊展開調整)" : "收回影片畫面"}
+                            </span>
+                        `;
+                    // 更新按鈕的 class 以改變佈局
+                    button.className = `absolute ${isMinimized ? 'left-0 top-0 h-full w-full' : 'bottom-0 left-0 w-full h-10'} 
+                                    bg-indigo-700/90 hover:bg-indigo-600/90 text-white font-bold px-4 
+                                    transition-colors backdrop-blur-sm flex items-center justify-center gap-2 z-1000`;
+                    
+                    button.title = isMinimized ? "展開影片畫面以調整音量" : "收回影片畫面";
+                }
+            }
+        };
+
+
+        const updateView = () => {
+            if (state.gameStatus === 'start') {
+                renderStartScreen();
+            } else if (state.gameStatus === 'playing') {
+                renderPlayingScreen();
+            } else if (state.gameStatus === 'finished') {
+                renderFinishedScreen();
+            }
+        };
+
+        // 應用程式啟動
+        window.onload = updateView;
+    </script>
+</body>
+</html>
